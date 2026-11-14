@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=64.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endstone-bot"
+version = "4.3.0"
+description = "Minecraft 基岩版（BDS）纯协议假人插件：GUI 召唤、传送、聊天、断线自愈。"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41.0"]
+keywords = ["minecraft", "bedrock", "bds", "endstone", "fake-player", "bot", "plugin"]
+authors = [{ name = "BCZZB" }]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Games/Entertainment",
+]
+
+[project.urls]
+Homepage = "https://github.com/BCZZB/endstone-bot"
+Repository = "https://github.com/BCZZB/endstone-bot"
+Issues = "https://github.com/BCZZB/endstone-bot/issues"
+Changelog = "https://github.com/BCZZB/endstone-bot/blob/main/CHANGELOG.md"
+
+[project.entry-points."endstone"]
+bot = "endstone_bot:BotPlugin"
+
+# 闭源协议核心 endstone_bot/protocol 在构建时由 tools/inject_core.py 注入，
+# 因此这里用 find 而不是固定包名，单独构建插件层源码时也能成功。
+[tool.setuptools.packages.find]
+include = ["endstone_bot*"]
+
+[tool.setuptools.package-data]
+"endstone_bot.protocol" = ["nethernet_bridge.js"]
+"endstone_bot.pyarmor_runtime_000000" = ["*/*.so", "*/*.pyd"]

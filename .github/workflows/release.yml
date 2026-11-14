@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build wheel (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build cryptography
+
+      # 闭源协议核心：从私有仓库下载对应 Python 版本的加密构建产物
+      - name: Fetch encrypted protocol core
+        env:
+          GH_TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
+          PY_VERSION: ${{ matrix.python-version }}
+        run: |
+          run_id=$(gh api \
+            "repos/BCZZB/endstone-bot-core/actions/workflows/build-encrypted.yml/runs?status=success&per_page=1" \
+            --jq '.workflow_runs[0].id')
+          gh run download "$run_id" \
+            --repo BCZZB/endstone-bot-core \
+            --name "endstone-bot-${PY_VERSION}" \
+            --dir core-wheel
+          python tools/inject_core.py core-wheel
+
+      # test_wheel 需要读取 dist/*.whl，必须先构建再跑全量测试
+      - name: Build package
+        run: python -m build
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-py${{ matrix.python-version }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Show built artifacts
+        run: ls -la artifacts/
+
+      - name: Create Release and attach wheel
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.whl
+          generate_release_notes: true
+          fail_on_unmatched_files: true
