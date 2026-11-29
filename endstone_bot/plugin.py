@@ -42,6 +42,14 @@ class BotPlugin(Plugin):
 
     # ---------------------------------------------------------------- 生命周期
     def on_enable(self) -> None:
+        try:
+            from endstone_bot.protocol.session import BedrockSession  # noqa: F401
+        except ImportError:
+            self.logger.error(
+                "缺少闭源协议核心 endstone_bot.protocol，插件不会启用。"
+                "请从 Releases 下载完整 wheel，或参考 README 的“从源码构建”注入核心。"
+            )
+            return
         self.data_folder.mkdir(parents=True, exist_ok=True)
         self._config = ConfigManager(self.data_folder, self.logger)
         if not self._config.resolve():
@@ -99,6 +107,11 @@ class BotPlugin(Plugin):
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
         if command.name.lower() != "bot":
             return False
+        if not hasattr(self, "manager"):
+            sender.send_message(
+                PREFIX + "§c缺少闭源协议核心，插件未启用。请从 Releases 下载完整 wheel。"
+            )
+            return True
         if not args:
             if self._is_player(sender):
                 self._gui.open_main_menu(sender)
