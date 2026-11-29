@@ -448,8 +448,8 @@
 <div class="hero">
   <div class="container">
     <h1>endstone_bot</h1>
-    <p class="subtitle">Endstone 假人插件使用指南</p>
-    <div class="version-badge">v2.0.0 · 参考 mcbes-manage-script 重写</div>
+    <p class="subtitle">纯协议假人插件 · 使用指南</p>
+    <div class="version-badge">v4.3.0 · 纯协议客户端 · RakNet / NetherNet</div>
   </div>
 </div>
 
@@ -463,13 +463,13 @@
     <li><a href="#install">安装方法</a></li>
     <li><a href="#quickstart">快速上手</a></li>
     <li><a href="#commands">命令一览</a></li>
-    <li><a href="#behavior">行为系统</a></li>
-    <li><a href="#skins">皮肤系统</a></li>
+    <li><a href="#config">配置说明</a></li>
+    <li><a href="#transport">传输与兼容性</a></li>
     <li><a href="#heal">自愈机制</a></li>
     <li><a href="#permissions">权限模型</a></li>
     <li><a href="#storage">持久化</a></li>
     <li><a href="#faq">常见问题</a></li>
-    <li><a href="#credits">致谢</a></li>
+    <li><a href="#credits">开源与致谢</a></li>
   </ol>
 </nav>
 
@@ -477,46 +477,49 @@
 <section id="intro">
   <h2><span class="num">01</span> 插件简介</h2>
 
-  <p><strong>endstone_bot</strong> 是一个基于 Endstone 框架的 Minecraft 基岩版假人插件。它通过生成 NPC 实体并管理其周围的常加载区域（tickingarea），在服务器中创建持久存在的假人。</p>
-
-  <p>本插件参考了 <mark class="key">mcbes-manage-script</mark> 项目的假人设计思路，重新实现了以下核心功能：</p>
+  <p><strong>endstone_bot</strong> 是一个基于 <a href="https://github.com/EndstoneMC/endstone" target="_blank" rel="noopener">Endstone</a> 的 Minecraft 基岩版假人插件。它不是一个 NPC 实体，也不是 <code>SimulatedPlayer</code>，而是一个<mark class="key">直接实现 Bedrock 协议的 Python 客户端</mark>：服务器会把它当成一名普通玩家，正常登录、加密握手、出生、加载区块，出现在玩家列表、聊天和服务器统计中。</p>
 
   <div class="card-grid">
     <div class="card">
-      <div class="icon">NPC</div>
-      <h4>NPC 实体生成</h4>
-      <p>在指定位置创建假人 NPC，自动设置头顶名称</p>
+      <div class="icon">PROTO</div>
+      <h4>纯协议客户端</h4>
+      <p>自研 RakNet、登录、加密与会话，不依赖实体或行为包</p>
     </div>
     <div class="card">
-      <div class="icon">AREA</div>
-      <h4>常加载区域</h4>
-      <p>假人周围自动创建 tickingarea，保持区块加载</p>
+      <div class="icon">AUTO</div>
+      <h4>双传输探测</h4>
+      <p>自动识别 RakNet / NetherNet，无需手动切换</p>
     </div>
     <div class="card">
       <div class="icon">HEAL</div>
-      <h4>自愈恢复</h4>
-      <p>假人实体失效后自动重新生成</p>
+      <h4>断线自愈</h4>
+      <p>指数退避自动重连，服务器重启后假人自己回来</p>
     </div>
     <div class="card">
-      <div class="icon">GUARD</div>
-      <h4>位置守护</h4>
-      <p>idle 假人被推离原位时自动传送回</p>
+      <div class="icon">GUI</div>
+      <h4>双通道操作</h4>
+      <p><code>/bot</code> 图形表单与命令都能召唤、传送、发言、删除</p>
     </div>
     <div class="card">
-      <div class="icon">BEHAVE</div>
-      <h4>行为系统</h4>
-      <p>idle / station / follow 三种行为模式</p>
+      <div class="icon">SAVE</div>
+      <h4>位置持久化</h4>
+      <p>坐标定期落盘，重启后回到最后的位置</p>
     </div>
     <div class="card">
-      <div class="icon">SKIN</div>
-      <h4>皮肤变体</h4>
-      <p>0-15 号皮肤变体，通过 tag 标记</p>
+      <div class="icon">SAFE</div>
+      <h4>安全加固</h4>
+      <p>越权校验、参数注入防护、资源上限，见安全策略</p>
     </div>
   </div>
 
+  <div class="callout warn">
+    <div class="title">重要前提</div>
+    <p>协议假人使用<strong>自签名离线身份</strong>，无法通过 Mojang 的正版证书校验。服务端必须设置 <code>online-mode=false</code> 与 <code>allow-list=false</code>，否则假人会被拒绝登录（断开原因 46 / 92 / 106）。关闭后任何人都能用任意名称进服，<strong>请只在自己的服务器或内网使用</strong>。</p>
+  </div>
+
   <div class="callout">
-    <div class="title">注意</div>
-    <p>本插件 <strong>不包含</strong>模拟刷怪系统。如果你需要假人周围自动刷怪，请使用原版 endstone_bot 0.2.5 或其他插件。</p>
+    <div class="title">关于旧版本</div>
+    <p>4.0.0 是一次彻底重写：早期的 NPC 实体、tickingarea 常加载区域、皮肤变体、idle / station / follow 行为系统与 AI 对话等功能<strong>均已移除</strong>。如果你在找那些功能的说明，那是 3.x 及更早版本的行为，不适用于当前版本。</p>
   </div>
 </section>
 
@@ -525,224 +528,175 @@
   <h2><span class="num">02</span> 安装方法</h2>
 
   <h3>前置条件</h3>
-  <p>确保你的服务器已安装 <a href="https://github.com/EndstoneMC/endstone" target="_blank" rel="noopener">Endstone</a> 框架（api_version 0.11+），且 Python 版本不低于 3.11。</p>
+  <table>
+    <thead><tr><th>依赖</th><th>版本</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Bedrock Dedicated Server</td><td>1.26.10 – 1.26.63</td><td>需关闭正版验证</td></tr>
+      <tr><td>Endstone</td><td>0.11+</td><td>插件运行时</td></tr>
+      <tr><td>Python</td><td>3.10+</td><td>需与 BDS 内置版本一致</td></tr>
+      <tr><td>cryptography</td><td>≥ 41</td><td>加密握手依赖</td></tr>
+      <tr><td>Node.js</td><td>18+（推荐 24）</td><td>仅 NetherNet 传输需要</td></tr>
+    </tbody>
+  </table>
 
-  <h3>安装步骤</h3>
+  <h3>第一步：关闭正版验证</h3>
+  <p>编辑 <code>server.properties</code>，两项必须同时为 <code>false</code>，否则 BDS 不会启动：</p>
+  <pre><code><span class="tok-comment"># server.properties</span>
+<span class="tok-arg">online-mode</span>=<span class="tok-opt">false</span>
+<span class="tok-arg">allow-list</span>=<span class="tok-opt">false</span>
+<span class="tok-arg">server-port</span>=<span class="tok-opt">19132</span></code></pre>
 
-  <p><strong>方法一：直接安装 whl 文件</strong></p>
-  <p>将 <code>endstone_bot-2.0.0-py3-none-any.whl</code> 文件放入 Endstone 服务器的 <code>plugins</code> 目录，然后启动服务器。Endstone 会自动识别并加载插件。</p>
-
+  <h3>第二步：安装 wheel</h3>
+  <p>从 <a href="https://github.com/BCZZB/endstone-bot/releases" target="_blank" rel="noopener">Releases</a> 下载与你服务器 Python 版本匹配的 wheel，放进 BDS 的 <code>plugins/</code> 目录：</p>
   <pre><code><span class="tok-comment"># 目录结构示例</span>
 server/
-├── endstone_server(.exe)
-├── plugins/
-│   └── endstone_bot-2.0.0-py3-none-any.whl   <span class="tok-comment"># 放这里</span>
-└── configs/
-    └── endstone_bot/
-        └── bots.json   <span class="tok-comment"># 插件运行后自动创建</span></code></pre>
+├── bedrock_server
+├── server.properties
+└── plugins/
+    └── endstone_bot-4.3.0-cp311-cp311-*.whl   <span class="tok-comment"># 放这里</span></code></pre>
 
-  <p><strong>方法二：pip 安装</strong></p>
-  <pre><code><span class="tok-cmd">pip</span> <span class="tok-arg">install</span> <span class="tok-opt">endstone_bot-2.0.0-py3-none-any.whl</span></code></pre>
+  <p>也可以用 pip 安装：</p>
+  <pre><code><span class="tok-cmd">pip</span> <span class="tok-arg">install</span> <span class="tok-opt">endstone_bot-4.3.0-cp311-cp311-*.whl</span></code></pre>
 
-  <h3>验证安装</h3>
-  <p>启动服务器后，控制台应输出以下日志：</p>
-  <pre><code><span class="tok-comment">[INFO] BotPlugin 已启用（参考 mcbes-manage-script）：
-       NPC + tickingarea + 所有者追踪 + 自愈 + 位置守护 + 行为系统。</span></code></pre>
+  <p>Release 中的 wheel 已包含 PyArmor 加密后的协议核心，开箱即用。若启用时提示"缺少协议核心"，说明你用的是源码自行构建的 wheel —— 需要注入加密核心，见仓库的 <code>CONTRIBUTING.md</code>。</p>
 
-  <p>在游戏内输入 <code>/bot list</code>，如果返回"当前没有插件管理的假人"，说明插件已正常加载。</p>
+  <h3>第三步：验证安装</h3>
+  <p>启动服务器后，控制台应输出"协议假人插件已启用"。游戏内输入 <code>/bot status</code> 可查看配置路径、传输方式、版本、Node.js 与依赖状态，以及当前发现的问题。</p>
 </section>
 
 <!-- ===== 3. 快速上手 ===== -->
 <section id="quickstart">
   <h2><span class="num">03</span> 快速上手</h2>
 
-  <p>以下是一个 30 秒快速上手流程：</p>
+  <p>一个 30 秒的上手流程：</p>
 
-  <h3>第一步：生成假人</h3>
-  <p>在游戏内站在你想要假人出现的位置，输入：</p>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">spawn</span> <span class="tok-arg">Steve</span> <span class="tok-opt">minecraft:npc</span> <span class="tok-opt">0</span>
-<span class="tok-comment">         │         │             │
-         │         │             └── 皮肤编号 0-15（可选，默认 0）
-         │         └── 实体类型（可选，默认 minecraft:npc）
-         └── 假人名称（字母/数字/下划线/短横线，最长 24 字符）</span></code></pre>
+  <h3>第一步：召唤假人</h3>
+  <p>站在你希望假人出现的位置，输入：</p>
+  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">spawn</span> <span class="tok-arg">TestBot</span>
+<span class="tok-comment">              │
+              └── 假人名称：仅允许字母、数字、下划线，最多 16 字符</span></code></pre>
+  <p>也可以输入 <code>/bot</code> 打开图形表单，点"创建假人"并填写名称。</p>
 
-  <p>假人会在你的位置生成，头顶显示 <code>Steve</code> 和你的玩家名。同时自动创建以假人为中心、半径 4 区块的常加载区域。</p>
+  <h3>第二步：查看状态</h3>
+  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">list</span>   <span class="tok-comment"># 列出假人、在线状态与坐标</span></code></pre>
 
-  <h3>第二步：查看假人信息</h3>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">info</span> <span class="tok-arg">Steve</span></code></pre>
+  <h3>第三步：操作假人</h3>
+  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">here</span>  <span class="tok-arg">TestBot</span>       <span class="tok-comment"># 传送到你身边</span>
+<span class="tok-cmd">/bot</span> <span class="tok-cmd">say</span>   <span class="tok-arg">TestBot 你好</span>   <span class="tok-comment"># 让假人发言</span>
+<span class="tok-cmd">/bot</span> <span class="tok-cmd">tp</span>    <span class="tok-arg">TestBot Steve</span>  <span class="tok-comment"># 传送到指定玩家</span></code></pre>
 
-  <h3>第三步：切换皮肤</h3>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">skins</span>          <span class="tok-comment"># 先查看可用皮肤列表</span>
-<span class="tok-cmd">/bot</span> <span class="tok-cmd">skin</span> <span class="tok-arg">Steve</span> <span class="tok-opt">5</span>   <span class="tok-comment"># 切换为 5 号皮肤</span></code></pre>
+  <h3>第四步：删除假人</h3>
+  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">remove</span> <span class="tok-arg">TestBot</span>   <span class="tok-comment"># 删除单个</span>
+<span class="tok-cmd">/bot</span> <span class="tok-cmd">remove</span> <span class="tok-arg">all</span>       <span class="tok-comment"># 删除全部（需 OP）</span></code></pre>
 
-  <h3>第四步：设置行为</h3>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">behavior</span> <span class="tok-arg">Steve</span> <span class="tok-opt">follow</span> <span class="tok-arg">你的名字</span>  <span class="tok-comment"># 让假人跟随你</span>
-<span class="tok-cmd">/bot</span> <span class="tok-cmd">behavior</span> <span class="tok-arg">Steve</span> <span class="tok-opt">idle</span>                <span class="tok-comment"># 恢复原地待命</span></code></pre>
-
-  <h3>第五步：移动假人</h3>
-  <pre><code><span class="tok-comment"># 走到新位置，然后：</span>
-<span class="tok-cmd">/bot</span> <span class="tok-cmd">movehere</span> <span class="tok-arg">Steve</span></code></pre>
-
-  <h3>第六步：删除假人</h3>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">remove</span> <span class="tok-arg">Steve</span></code></pre>
+  <div class="callout">
+    <div class="title">重启不用重新召唤</div>
+    <p>假人记录保存在 <code>bots.json</code>。服务器重启后插件会自动恢复所有假人、重新连接，并回到最后的位置。</p>
+  </div>
 </section>
 
 <!-- ===== 4. 命令一览 ===== -->
 <section id="commands">
   <h2><span class="num">04</span> 命令一览</h2>
 
-  <p>插件提供两个根命令：<code>/bot</code>（管理）和 <code>/bots</code>（列表快捷方式）。所有命令均需要 <code>endstone_bot.command</code> 权限（默认 OP）。</p>
-
   <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>命令</th>
-          <th>参数</th>
-          <th>说明</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>spawn</code></td>
-          <td>&lt;name&gt; [type] [skin]</td>
-          <td>在当前位置生成假人。name 为名称，type 为实体类型（默认 npc），skin 为皮肤编号 0-15</td>
-        </tr>
-        <tr>
-          <td><code>remove</code></td>
-          <td>&lt;name&gt;</td>
-          <td>删除指定假人，同时移除其 tickingarea。仅所有者或 OP 可操作</td>
-        </tr>
-        <tr>
-          <td><code>list</code></td>
-          <td>—</td>
-          <td>列出所有假人，显示名称、所有者、半径、在线状态、皮肤</td>
-        </tr>
-        <tr>
-          <td><code>radius</code></td>
-          <td>&lt;name&gt; &lt;0-4&gt;</td>
-          <td>调整假人的常加载区域半径（0-4 区块）</td>
-        </tr>
-        <tr>
-          <td><code>info</code></td>
-          <td>&lt;name&gt;</td>
-          <td>显示假人详细信息：所有者、位置、朝向、皮肤、行为、创建时间等</td>
-        </tr>
-        <tr>
-          <td><code>skin</code></td>
-          <td>&lt;name&gt; &lt;0-15&gt;</td>
-          <td>切换假人皮肤变体</td>
-        </tr>
-        <tr>
-          <td><code>skins</code></td>
-          <td>—</td>
-          <td>列出所有 16 套可用皮肤及其编号</td>
-        </tr>
-        <tr>
-          <td><code>behavior</code></td>
-          <td>&lt;name&gt; &lt;mode&gt; [target]</td>
-          <td>设置行为模式：idle（待命）/ station（锁定当前位置）/ follow（跟随玩家）</td>
-        </tr>
-        <tr>
-          <td><code>movehere</code></td>
-          <td>&lt;name&gt;</td>
-          <td>将假人传送到你当前位置，同时更新常加载区域</td>
-        </tr>
-        <tr>
-          <td><code>clearall</code></td>
-          <td>—</td>
-          <td><strong>OP 专用</strong>。清除所有假人及残留常加载区域，删除持久化文件</td>
-        </tr>
-        <tr>
-          <td><code>credits</code></td>
-          <td>—</td>
-          <td>显示开源项目致谢信息</td>
-        </tr>
-        <tr>
-          <td><code>/bots</code></td>
-          <td>—</td>
-          <td><code>/bot list</code> 的快捷别名</td>
-        </tr>
-      </tbody>
-    </table>
+  <table>
+    <thead><tr><th>命令</th><th>说明</th><th>权限</th></tr></thead>
+    <tbody>
+      <tr><td><code>/bot</code></td><td>打开 GUI 主菜单</td><td>玩家</td></tr>
+      <tr><td><code>/bot spawn &lt;名称&gt;</code></td><td>在脚下召唤假人</td><td>所有人</td></tr>
+      <tr><td><code>/bot remove &lt;名称|all&gt;</code></td><td>删除假人；<code>all</code> 删除全部</td><td>自己的 / OP</td></tr>
+      <tr><td><code>/bot list</code></td><td>列出假人、在线状态与坐标</td><td>所有人</td></tr>
+      <tr><td><code>/bot tp &lt;名称&gt; &lt;玩家&gt;</code></td><td>传送到指定玩家</td><td>自己的 / OP</td></tr>
+      <tr><td><code>/bot tp &lt;名称&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td><td>传送到坐标</td><td>自己的 / OP</td></tr>
+      <tr><td><code>/bot here &lt;名称&gt;</code></td><td>传送到你身边</td><td>自己的 / OP</td></tr>
+      <tr><td><code>/bot say &lt;名称&gt; &lt;消息&gt;</code></td><td>让假人发言，最多 256 字符</td><td>自己的 / OP</td></tr>
+      <tr><td><code>/bot status</code></td><td>查看配置、传输、版本、Node.js 与依赖状态</td><td>所有人</td></tr>
+      <tr><td><code>/bot check</code></td><td>重新检测是否关闭正版验证</td><td>所有人</td></tr>
+      <tr><td><code>/bot reload</code></td><td>重载配置</td><td>管理员</td></tr>
+    </tbody>
+  </table>
   </div>
+
+  <p>权限节点 <code>endstone_bot.command</code> 默认所有人可用。假人主人可以管理自己的假人，OP 和控制台可以管理全部。</p>
 </section>
 
-<!-- ===== 5. 行为系统 ===== -->
-<section id="behavior">
-  <h2><span class="num">05</span> 行为系统</h2>
+<!-- ===== 5. 配置说明 ===== -->
+<section id="config">
+  <h2><span class="num">05</span> 配置说明</h2>
 
-  <p>每个假人可以配置一种<mark class="key">移动模式</mark>（movement），决定它在游戏中的行为表现。行为系统参考了 mcbes-manage-script 的 <code>FakePlayerBehavior</code> 设计。</p>
+  <p>首次启动后会生成 <code>plugins/endstone_bot/config.json</code>。文件损坏时会自动备份为 <code>config.json.broken</code> 并恢复默认值。</p>
 
-  <h3>三种移动模式</h3>
+  <pre><code>{
+  <span class="tok-arg">"host"</span>: <span class="tok-opt">"127.0.0.1"</span>,
+  <span class="tok-arg">"port"</span>: <span class="tok-opt">0</span>,
+  <span class="tok-arg">"transport"</span>: <span class="tok-opt">"auto"</span>,
+  <span class="tok-arg">"nethernet_signaling"</span>: <span class="tok-opt">"auto"</span>,
+  <span class="tok-arg">"reconnect_delay"</span>: <span class="tok-opt">3.0</span>,
+  <span class="tok-arg">"max_reconnect_delay"</span>: <span class="tok-opt">30.0</span>,
+  <span class="tok-arg">"max_bots"</span>: <span class="tok-opt">20</span>
+}</code></pre>
 
-  <h4>1. idle（原地待命）</h4>
-  <p>默认模式。假人停留在生成位置不动。如果被其他实体推动离开原位超过 1 格距离，会自动传送回原位（<strong>位置守护</strong>）。</p>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">behavior</span> <span class="tok-arg">Steve</span> <span class="tok-opt">idle</span></code></pre>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>字段</th><th>默认</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>host</code></td><td><code>127.0.0.1</code></td><td>目标服务器地址；填 <code>0.0.0.0</code> / <code>::</code> 会自动改为回环地址</td></tr>
+      <tr><td><code>port</code></td><td><code>0</code></td><td><code>0</code> 表示从 <code>server.properties</code> 的 <code>server-port</code> 读取，读不到用 19132</td></tr>
+      <tr><td><code>protocol</code> / <code>version</code></td><td><code>0</code> / 空</td><td>协议号与版本，默认自动探测；关闭自动探测后须手动填写</td></tr>
+      <tr><td><code>transport</code></td><td><code>auto</code></td><td><code>auto</code> / <code>raknet</code> / <code>nethernet</code></td></tr>
+      <tr><td><code>detected_transport</code></td><td>空</td><td>插件写入，记录上次探测结果，重启后复用；无需手改</td></tr>
+      <tr><td><code>nethernet_signaling</code></td><td><code>auto</code></td><td><code>auto</code> / <code>lan</code> / <code>http</code>；UDP 7551 不通时固定为 <code>http</code></td></tr>
+      <tr><td><code>nethernet_bridge</code></td><td>空</td><td>自定义桥接命令，留空使用内置桥接</td></tr>
+      <tr><td><code>reconnect_delay</code></td><td><code>3.0</code></td><td>断线后首次重连等待秒数（1–600）</td></tr>
+      <tr><td><code>max_reconnect_delay</code></td><td><code>30.0</code></td><td>指数退避上限（1–3600）</td></tr>
+      <tr><td><code>max_bots</code></td><td><code>20</code></td><td>假人数量上限（1–100）</td></tr>
+    </tbody>
+  </table>
+  </div>
 
-  <h4>2. station（位置锁定）</h4>
-  <p>假人锁定到你当前站立的位置。偏离超过 0.05 格即传送回锁定点。适合固定哨位场景。</p>
-  <pre><code><span class="tok-comment"># 站到目标位置后执行：</span>
-<span class="tok-cmd">/bot</span> <span class="tok-cmd">behavior</span> <span class="tok-arg">Steve</span> <span class="tok-opt">station</span></code></pre>
+  <p>修改后执行 <code>/bot reload</code>，假人会在下次重连时使用新配置。</p>
+</section>
 
-  <h4>3. follow（跟随玩家）</h4>
-  <p>假人跟随指定在线玩家。距离目标超过 6 格时，传送至目标身后 3 格处。</p>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">behavior</span> <span class="tok-arg">Steve</span> <span class="tok-opt">follow</span> <span class="tok-arg">Notch</span>
-<span class="tok-comment"># 目标玩家必须在线，否则会提示错误</span></code></pre>
+<!-- ===== 6. 传输与兼容性 ===== -->
+<section id="transport">
+  <h2><span class="num">06</span> 传输与兼容性</h2>
+
+  <p>插件启动时会按服务器实际情况自动选择传输方式：先发 RakNet PING，没有响应时再请求 NetherNet 的 <code>GET /v1/join</code> 状态接口。两者都不通才会报错。</p>
+
+  <h3>两条传输路径</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="icon">RAKNET</div>
+      <h4>RakNet（BDS ≤ 1.26.59）</h4>
+      <p>纯 Python 实现离线握手、ACK/NACK、分片重组。因加密是连续 GCM 流，可靠帧必须按 order 重排。</p>
+    </div>
+    <div class="card">
+      <div class="icon">WEBRTC</div>
+      <h4>NetherNet（BDS ≥ 1.26.60）</h4>
+      <p>BDS 1.26.60 起移除 RakNet，改用 WebRTC。Python 通过本地 TCP 帧流与 Node 侧车通信，由侧车完成 DTLS/SCTP。传输层已加密，故不启用 AES。</p>
+    </div>
+  </div>
+
+  <h3>兼容性实测</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>BDS 版本</th><th>协议号</th><th>登录</th><th>出生</th><th>聊天</th><th>传送</th><th>20 秒保活</th></tr></thead>
+    <tbody>
+      <tr><td>1.26.63.1</td><td>2225</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅ NetherNet</td></tr>
+      <tr><td>1.26.51.1</td><td>2193</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+      <tr><td>1.26.44.3</td><td>2168</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+      <tr><td>1.26.32.2</td><td>1001</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+      <tr><td>1.21.x</td><td>819 ~ 827</td><td>❌ 旧版登录链</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>仅支持 1.26.10+ 的 OIDC 离线登录。1.21.x 与 1.26.0 使用旧版登录链，本客户端未做适配；Endstone 0.11 本身也只支持 1.26.x。</p>
 
   <div class="callout warn">
-    <div class="title">NPC 能力限制</div>
-    <p>由于 Endstone NPC 不支持 SimulatedPlayer 的 <code>navigateTo</code>、<code>attack</code> 等 API，行为系统主要实现位置控制和传送。attack / jump / interact 等动作仅记录触发周期，不实际执行。</p>
-  </div>
-
-  <h3>周期动作（action）</h3>
-  <p>除了移动模式，行为系统还支持配置周期性动作。目前 NPC 能力有限，以下动作仅记录触发：</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>动作</th><th>说明</th></tr></thead>
-      <tbody>
-        <tr><td><code>none</code></td><td>无动作（默认）</td></tr>
-        <tr><td><code>attack</code></td><td>攻击（NPC 不支持，仅记录）</td></tr>
-        <tr><td><code>jump</code></td><td>跳跃（NPC 不支持，仅记录）</td></tr>
-        <tr><td><code>interact</code></td><td>交互（NPC 不支持，仅记录）</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- ===== 6. 皮肤系统 ===== -->
-<section id="skins">
-  <h2><span class="num">06</span> 皮肤系统</h2>
-
-  <p>插件内置 <mark class="key">16 套皮肤变体</mark>（编号 0-15），参考 mcbes-manage-script 的 <code>FAKE_PLAYER_SKINS</code> 定义。皮肤通过 scoreboard tag 标记（<code>endstone_bot_skin_N</code>），资源包可据此渲染不同贴图。</p>
-
-  <h3>皮肤列表</h3>
-  <div class="skin-grid">
-    <div class="skin-item"><span class="id">#00</span><span class="name">初音未来</span></div>
-    <div class="skin-item"><span class="id">#01</span><span class="name">平泽唯</span></div>
-    <div class="skin-item"><span class="id">#02</span><span class="name">希露菲叶特</span></div>
-    <div class="skin-item"><span class="id">#03</span><span class="name">艾莉丝·格雷拉特</span></div>
-    <div class="skin-item"><span class="id">#04</span><span class="name">惠惠</span></div>
-    <div class="skin-item"><span class="id">#05</span><span class="name">阿尼亚</span></div>
-    <div class="skin-item"><span class="id">#06</span><span class="name">洛琪希</span></div>
-    <div class="skin-item"><span class="id">#07</span><span class="name">凉宫春日</span></div>
-    <div class="skin-item"><span class="id">#08</span><span class="name">长门有希</span></div>
-    <div class="skin-item"><span class="id">#09</span><span class="name">艾米莉亚</span></div>
-    <div class="skin-item"><span class="id">#10</span><span class="name">蕾姆</span></div>
-    <div class="skin-item"><span class="id">#11</span><span class="name">Saber·战斗</span></div>
-    <div class="skin-item"><span class="id">#12</span><span class="name">远坂凛</span></div>
-    <div class="skin-item"><span class="id">#13</span><span class="name">Saber·日常</span></div>
-    <div class="skin-item"><span class="id">#14</span><span class="name">狂三·战斗</span></div>
-    <div class="skin-item"><span class="id">#15</span><span class="name">狂三·校服</span></div>
-  </div>
-
-  <h3>切换皮肤</h3>
-  <pre><code><span class="tok-cmd">/bot</span> <span class="tok-cmd">skins</span>              <span class="tok-comment"># 查看所有皮肤</span>
-<span class="tok-cmd">/bot</span> <span class="tok-cmd">skin</span> <span class="tok-arg">Steve</span> <span class="tok-opt">10</span>   <span class="tok-comment"># 切换为蕾姆</span></code></pre>
-
-  <div class="callout">
-    <div class="title">关于资源包</div>
-    <p>皮肤切换仅设置 scoreboard tag。要实际显示不同贴图，需要配合资源包：在资源包的渲染控制器中使用 <code>query.variant</code> 或通过 scoreboard tag 判断来选择不同贴图。参考 mcbes-manage-script 的 <code>fake_player.render_controllers.json</code> 实现。</p>
+    <div class="title">NetherNet 首次使用</div>
+    <p>会在 <code>plugins/endstone_bot/nethernet/</code> 下执行 <code>npm install nethernet</code>，请确保已安装 Node.js 18+ 且网络可用。局域网信令需要 <code>enable-lan-visibility=true</code>；远程服务器 UDP 7551 不通时可设置 <code>nethernet_signaling: "http"</code>，此时需保证 TCP 游戏端口可达。</p>
   </div>
 </section>
 
@@ -750,37 +704,31 @@ server/
 <section id="heal">
   <h2><span class="num">07</span> 自愈机制</h2>
 
-  <p>插件内置<mark class="key">自愈恢复</mark>机制，参考 mcbes-manage-script 的 <code>ensureAllSpawned</code> 设计。每 2 秒（40 tick）执行一次检测：</p>
+  <p>每个假人由一个后台线程维护协议会话。断线后会自动重连，无需人工干预。</p>
 
   <div class="card-grid">
     <div class="card">
-      <div class="icon">SCAN</div>
-      <h4>扫描检测</h4>
-      <p>遍历所有假人，检查实体是否有效</p>
+      <div class="icon">DETECT</div>
+      <h4>断线检测</h4>
+      <p>30 秒没有收到数据包即判定连接超时</p>
+    </div>
+    <div class="card">
+      <div class="icon">BACKOFF</div>
+      <h4>指数退避</h4>
+      <p>从 <code>reconnect_delay</code> 起逐次翻倍，直到 <code>max_reconnect_delay</code>；完整出生成功后重置</p>
     </div>
     <div class="card">
       <div class="icon">RESPAWN</div>
-      <h4>重新生成</h4>
-      <p>失效假人会在存储坐标处重新 spawn</p>
-    </div>
-    <div class="card">
-      <div class="icon">REBUILD</div>
-      <h4>重建区域</h4>
-      <p>自愈后自动重建对应的 tickingarea</p>
+      <h4>自动恢复</h4>
+      <p>服务器重启后假人重新登录、出生，回到最后坐标</p>
     </div>
   </div>
 
-  <h3>触发自愈的场景</h3>
-  <p>以下情况可能导致假人实体失效，自愈机制会自动处理：</p>
-  <ul style="padding-left: 1.5rem; margin-bottom: 0.8rem;">
-    <li>服务器重启后假人所在区块尚未加载</li>
-    <li>假人被其他插件或命令误删</li>
-    <li>区块卸载后实体被引擎清除</li>
-  </ul>
+  <p>插件每 200 tick 执行一次 <code>ensure_all()</code>：为所有记录的假人补齐丢失的实例并拉起已退出的线程。每 600 tick 同步一次坐标到磁盘。</p>
 
-  <div class="callout warn">
-    <div class="title">区块未加载时的行为</div>
-    <p>如果假人所在区块完全未加载（没有任何玩家在附近），<code>spawn_actor</code> 会失败。此时插件会在日志中记录"自愈失败"，并在下一次检测时再次尝试。当有玩家接近该区域、区块加载后，自愈会自动成功。</p>
+  <div class="callout">
+    <div class="title">保活</div>
+    <p>假人出生后每 50ms 发送一次 <code>PlayerAuthInput</code> 保活包，模拟真实客户端的输入心跳，避免被服务端判定为挂机断线。</p>
   </div>
 </section>
 
@@ -788,173 +736,110 @@ server/
 <section id="permissions">
   <h2><span class="num">08</span> 权限模型</h2>
 
-  <p>插件采用<mark class="key">所有者追踪</mark>机制，参考 mcbes-manage-script 的权限设计。每个假人记录创建者（owner），权限分为两个层级：</p>
+  <p>假人记录包含创建者的名称与 UUID。管理权限的判定顺序是：</p>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>角色</th><th>可执行操作</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>所有者</strong>（创建假人的玩家）</td>
-          <td>remove / radius / info / skin / behavior / movehere</td>
-        </tr>
-        <tr>
-          <td><strong>OP</strong>（管理员）</td>
-          <td>以上所有操作 + clearall（清除全部）</td>
-        </tr>
-        <tr>
-          <td><strong>其他玩家</strong></td>
-          <td>仅可查看 <code>/bot list</code> 和 <code>/bot info</code></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <ol>
+    <li>优先按 <span class="key">owner_uuid</span> 比对玩家唯一 ID —— 改名不影响所有权</li>
+    <li>无 UUID 时回退到 <span class="name">owner_name</span> 名称比对</li>
+    <li>OP 与控制台可以管理全部假人</li>
+  </ol>
 
   <h3>权限节点</h3>
-  <pre><code>endstone_bot.command
-  ├─ 默认：op（仅 OP 拥有）
-  └─ 描述：允许管理假人</code></pre>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>节点</th><th>默认</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>endstone_bot.command</code></td><td>所有人</td><td>允许使用 <code>/bot</code></td></tr>
+    </tbody>
+  </table>
+  </div>
 
-  <p>如需让普通玩家也能创建假人，在 Endstone 权限配置中将 <code>endstone_bot.command</code> 的默认值改为 <code>true</code>。</p>
-
-  <h3>头顶名称格式</h3>
-  <p>每个假人的头顶名称格式为（参考 mcbes-manage-script 的 <code>buildFakePlayerNameTag</code>）：</p>
-  <pre><code>§b假人名称
-§7所有者名 的假人</code></pre>
+  <p>普通玩家用 <code>/bot list</code> 只能看到自己的假人，GUI 也只显示有权管理的假人。删除全部与重载配置需要 OP。</p>
 </section>
 
 <!-- ===== 9. 持久化 ===== -->
 <section id="storage">
   <h2><span class="num">09</span> 持久化</h2>
 
-  <p>插件使用 JSON 文件持久化所有假人数据，路径为 <code>configs/endstone_bot/bots.json</code>。</p>
+  <p>假人数据保存在 <code>plugins/endstone_bot/</code> 目录下：</p>
 
-  <h3>文件格式</h3>
-  <pre><code>{
-  "version": 3,
-  "bots": [
-    {
-      "name": "Steve",
-      "owner": "Notch",
-      "actor_type": "minecraft:npc",
-      "dimension": "overworld",
-      "x": 128.5,
-      "y": 64.0,
-      "z": -32.5,
-      "rotation_x": 0.0,
-      "rotation_y": 90.0,
-      "chunk_radius": 4,
-      "skin_id": 5,
-      "created": "2026-08-17 14:30:00",
-      "behavior": {
-        "movement": "idle",
-        "target_player": "",
-        "speed": 1.0,
-        "action": "none",
-        "interval_ticks": 20,
-        "hotbar_slot": 0,
-        "sneaking": false,
-        "station_x": null,
-        "station_y": null,
-        "station_z": null,
-        "look_at_x": null,
-        "look_at_y": null,
-        "look_at_z": null
-      }
-    }
-  ]
-}</code></pre>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>bots.json</code></td><td>假人记录：名称、坐标、所有者、UUID</td></tr>
+      <tr><td><code>config.json</code></td><td>插件配置</td></tr>
+      <tr><td><code>config.json.broken</code></td><td>损坏配置的备份（自动生成）</td></tr>
+      <tr><td><code>nethernet/</code></td><td>NetherNet 的 Node 依赖目录（按需生成）</td></tr>
+    </tbody>
+  </table>
+  </div>
 
   <h3>保存时机</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>触发</th><th>说明</th></tr></thead>
-      <tbody>
-        <tr><td>命令执行后</td><td>spawn / remove / radius / skin / behavior / movehere / clearall 后立即保存</td></tr>
-        <tr><td>定时同步</td><td>每 30 秒（600 tick）同步运行时坐标到磁盘</td></tr>
-        <tr><td>插件禁用时</td><td><code>on_disable</code> 保存全部数据</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <ul>
+    <li>创建、删除假人后立即保存</li>
+    <li>坐标每 30 秒同步一次（仅在有变化时写盘）</li>
+    <li>插件关闭时统一保存</li>
+  </ul>
 
-  <div class="callout">
-    <div class="title">原子写入</div>
-    <p>保存时先写入 <code>bots.json.tmp</code> 临时文件，再通过 <code>rename</code> 替换原文件，避免服务器崩溃时数据损坏。</p>
-  </div>
+  <p>写入采用临时文件 + 原子替换，写入中断不会损坏原文件。<code>bots.json</code> 中的坏记录会被跳过且不会覆盖原文件；超过 <code>max_bots</code> 的记录会原样保留，调大上限后重启即可恢复。</p>
 </section>
 
-<!-- ===== 10. FAQ ===== -->
+<!-- ===== 10. 常见问题 ===== -->
 <section id="faq">
   <h2><span class="num">10</span> 常见问题</h2>
 
+  <h3>Q: 日志提示无法连接 / 无法探测目标服务器？</h3>
+  <p>服务器没启动、端口不对或 <code>host</code> 填错。用 <code>/bot status</code> 核对：<code>host</code> 填实际 IP，端口与 <code>server-port</code> 一致。</p>
+
+  <h3>Q: 日志提示 online-mode=true，或断开原因 46 / 92 / 106？</h3>
+  <p>服务端开了正版验证。自签名身份无法绕过 Mojang 证书校验。设置 <code>online-mode=false</code> 与 <code>allow-list=false</code> 后重启服务器。</p>
+
+  <h3>Q: NetherNet 下连上后马上断开？</h3>
+  <p>通常是正版验证未关闭，或桥接身份被改动。确认 <code>online-mode=false</code>，不要替换桥接脚本里的身份信息。</p>
+
+  <h3>Q: 提示 Node.js 未安装或版本过低？</h3>
+  <p>NetherNet 需要 Node.js 18+。安装后执行 <code>/bot reload</code>。若使用自定义 <code>nethernet_bridge</code>，则不需要 Node.js。</p>
+
+  <h3>Q: npm install nethernet 失败？</h3>
+  <p>网络受限或镜像不可用。设置国内镜像后重试：<code>npm config set registry https://registry.npmmirror.com</code>，删除 <code>plugins/endstone_bot/nethernet/</code> 再执行 <code>/bot reload</code>。</p>
+
+  <h3>Q: 远程服务器 NetherNet 连不上？</h3>
+  <p>UDP 7551 可能被防火墙拦截。放行 TCP 游戏端口，或设置 <code>nethernet_signaling: "http"</code>。</p>
+
+  <h3>Q: 提示假人数量已达上限？</h3>
+  <p>超过 <code>max_bots</code>（默认 20）。调大该值（最大 100）或删掉一些假人。</p>
+
+  <h3>Q: 提示该名称的玩家在线 / 同名假人已存在？</h3>
+  <p>假人名称不能与在线玩家或其他假人重名（忽略大小写）。换一个名称即可。</p>
+
   <h3>Q: 假人重启后消失了？</h3>
-  <p><strong>A:</strong> 检查 <code>bots.json</code> 是否存在且数据完整。如果假人所在区块尚未加载，自愈机制会在玩家靠近时自动恢复。查看控制台日志是否有"自愈失败"的警告。</p>
+  <p>正常情况下会自动恢复。若没有，检查 <code>bots.json</code> 是否存在且格式正确，以及日志中的加载提示。</p>
 
-  <h3>Q: 假人头顶没有显示皮肤贴图？</h3>
-  <p><strong>A:</strong> 皮肤切换仅设置 scoreboard tag。要显示贴图，需要安装包含渲染控制器的资源包。参考 mcbes-manage-script 的 <code>fake_player.render_controllers.json</code>，使用 <code>Array.skins[query.variant]</code> 语法根据 tag 选择贴图。</p>
-
-  <h3>Q: tickingarea 创建失败怎么办？</h3>
-  <p><strong>A:</strong> 使用 <code>/bot info &lt;name&gt;</code> 查看 <code>disabled_reason</code> 字段。常见原因是维度名称不匹配或权限不足。可以尝试 <code>/bot radius &lt;name&gt; &lt;0-4&gt;</code> 重新触发创建。</p>
-
-  <h3>Q: 如何清理残留的常加载区域？</h3>
-  <p><strong>A:</strong> 使用 <code>/bot clearall</code>（OP 专用），会清理所有假人及以 <code>bot_</code> 开头的残留 tickingarea。</p>
-
-  <h3>Q: 假人可以战斗吗？</h3>
-  <p><strong>A:</strong> 不能。本插件使用 NPC 实体，不支持攻击/移动/跳跃等 SimulatedPlayer API。如果需要战斗假人，请使用支持 <code>spawnSimulatedPlayer</code> 的方案。</p>
-
-  <h3>Q: 一个玩家能创建多少个假人？</h3>
-  <p><strong>A:</strong> 插件本身不限制数量，但过多的常加载区域会影响服务器性能。建议每个玩家不超过 3-5 个，全局总数控制在 20 个以内。</p>
-
-  <h3>Q: 名称可以用中文吗？</h3>
-  <p><strong>A:</strong> 不能。名称仅支持字母、数字、下划线（<code>_</code>）和短横线（<code>-</code>），最长 24 字符。这是为了确保 tickingarea 名称的安全性和兼容性。</p>
+  <h3>Q: 假人头顶没有皮肤 / 能战斗吗？</h3>
+  <p>当前版本使用纯色占位皮肤，且不模拟战斗行为。NPC 皮肤变体、行为系统等是 3.x 及更早版本的功能，4.0.0 重写后已移除。</p>
 </section>
 
-<!-- ===== 11. 致谢 ===== -->
+<!-- ===== 11. 开源与致谢 ===== -->
 <section id="credits">
-  <h2><span class="num">11</span> 致谢</h2>
+  <h2><span class="num">11</span> 开源与致谢</h2>
 
-  <p>本项目参考并借鉴了以下开源项目的思路与设计：</p>
-
-  <h3>1. mcbes-manage-script</h3>
-  <p>
-    <strong>来源：</strong><a href="https://github.com/YueHua46/mcbes-manage-script" target="_blank" rel="noopener">https://github.com/YueHua46/mcbes-manage-script</a><br>
-    <strong>许可证：</strong>PolyForm Noncommercial License 1.0.0
-  </p>
-  <p><strong>借鉴内容：</strong></p>
-  <ul style="padding-left: 1.5rem; margin-bottom: 1rem;">
-    <li>假人所有者追踪机制（owner 字段 + 权限校验）</li>
-    <li>自愈恢复（ensureAllSpawned 定期检测失效假人并重新生成）</li>
-    <li>位置守护（guardPosition：idle 假人被推离原位时自动传送回）</li>
-    <li>行为系统（idle / station / follow 三种移动模式）</li>
-    <li>皮肤变体（0-15 号变体，16 套皮肤定义）</li>
-    <li>持久化数据模型设计（IFakePlayer 字段设计思路）</li>
-    <li>名称校验逻辑（不重名、不与真实玩家冲突、长度限制）</li>
-    <li>头顶名称格式（§b名称\n§7所有者 的假人）</li>
-    <li>伤害拦截思路（旧版实体完全免伤）</li>
-  </ul>
-
-  <h3>2. endstone_bot (原版 0.2.5)</h3>
-  <p>
-    <strong>来源：</strong>Endstone 官方插件生态<br>
-    <strong>借鉴内容：</strong>NPC 实体生成、tickingarea 常加载区域管理
-  </p>
+  <p>本仓库开源的是<strong>插件层</strong>（命令、GUI、配置、假人管理、持久化、自动重连），以 MIT 许可证发布。负责假人进服的协议核心 <code>endstone_bot.protocol</code> 不开源，以 PyArmor 加密后随 Release 分发。</p>
 
   <div class="callout">
-    <div class="title">声明</div>
-    <p>本项目在上述思路基础上重新实现，代码为原创编写，不直接包含上述项目的源代码。感谢原作者的开源贡献。</p>
+    <div class="title">参考项目</div>
+    <p>3.0.0 阶段的假人管理逻辑曾参考 <a href="https://github.com/YueHua46/mcbes-manage-script" target="_blank" rel="noopener">mcbes-manage-script</a> 的设计思路。4.0.0 起改为纯协议实现，代码为原创编写。感谢原作者的开源贡献。</p>
   </div>
 
-  <p style="margin-top: 1.5rem;">游戏内也可使用 <code>/bot credits</code> 命令查看致谢信息。</p>
+  <p>协议实现参考了公开的 Bedrock 协议文档与社区资料。本项目仅用于学习与技术交流，请在遵守 Minecraft 服务条款与当地法律的前提下使用。</p>
 </section>
 
 </div>
 
 <footer>
   <div class="container">
-    <p>endstone_bot v2.0.0 使用指南 · 参考项目：<a href="https://github.com/YueHua46/mcbes-manage-script" target="_blank" rel="noopener">mcbes-manage-script</a></p>
-    <p style="margin-top: 0.3rem;">生成日期：2026-08-17</p>
+    <p>endstone_bot v4.3.0 使用指南 · 纯协议假人插件</p>
+    <p style="margin-top: 0.3rem;">插件层以 MIT 许可证开源 · 协议核心闭源加密分发</p>
   </div>
 </footer>
 
