@@ -192,6 +192,9 @@ class ConfigManager:
         self.offline_detail = ""
         self.detected_transport = ""      # raknet / nethernet
         self.properties_transport = ""    # server.properties 中的 transport
+        # 本次运行是否在使用"临时默认协议号"（服务端在线但 MOTD 暂缺）。
+        # 为真时禁止 resolve() 短路，确保下次重连会重新探测真实协议号。
+        self.provisional = False
         self.load()
         self.detected_transport = self.settings.detected_transport
 
@@ -223,6 +226,8 @@ class ConfigManager:
     def load(self) -> None:
         self._load_file()
         self.detected_transport = self.settings.detected_transport
+        # 重新读盘后，上一段运行期用的临时协议号已失效，交给后续 resolve() 重新判定
+        self.provisional = False
         # server.properties 可能被修改（端口/传输/正版验证），reload 时也要重新读取
         self._read_server_properties()
 
@@ -305,7 +310,12 @@ class ConfigManager:
             if want in ("raknet", "nethernet"):
                 self._remember_transport(want)
             return True
-        if not force and self.settings.protocol and self.settings.version:
+        if (
+            not force
+            and not self.provisional  # 临时默认协议号不能被当成"已知"，必须重探
+            and self.settings.protocol
+            and self.settings.version
+        ):
             if want in ("raknet", "nethernet"):
                 self._remember_transport(want)
                 return True
@@ -341,17 +351,20 @@ class ConfigManager:
         # 下次启动时 `if not force and protocol and version: return` 会跳过探测，
         # 导致协议号永久错误、登录探测一直失败。detect_server 已对短 Pong 做过
         # 延时重试，到这里仍无协议号说明服务端确实暂未提供，留待下次重新探测。
-        provisional = False
         if info.get("detected_online") and not info.get("protocol"):
-            info["protocol"] = DEFAULT_PROTOCOL
-            info["version"] = info.get("version") or DEFAULT_VERSION
-            provisional = True
+            # 在线但 MOTD 暂缺：写回内存供本次会话使用，否则 _run() 会用
+            # settings.protocol=0 创建会话，必然登录失败；但标记 provisional
+            # 并跳过 save()，避免把猜测的默认值持久化，下次重连仍会重探真实值。
+            self.settings.protocol = DEFAULT_PROTOCOL
+            self.settings.version = info.get("version") or DEFAULT_VERSION
+            self.provisional = True
             self._logger.warning(
                 f"服务器 {self.settings.host}:{port} 在线但 Pong 未携带 MOTD，"
-                f"已临时使用兼容默认值 版本 {info['version']}（协议 {info['protocol']}），"
+                f"本次临时使用兼容默认值 版本 {self.settings.version}（协议 {self.settings.protocol}），"
                 "稍后会自动重新探测，不会写入配置。"
             )
-        if not provisional:
+        else:
+            self.provisional = False
             if self.settings.protocol != info["protocol"]:
                 self.settings.protocol = info["protocol"]
                 changed = True

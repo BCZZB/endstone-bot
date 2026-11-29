@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from endstone_bot.bot import BotInstance
-from endstone_bot.config import Settings
+from endstone_bot.config import ConfigManager, DEFAULT_PROTOCOL, DEFAULT_VERSION, Settings
 from endstone_bot.manager import FakeBotManager
 from endstone_bot.models import FakePlayer
 from endstone_bot.protocol.codec import varint
@@ -89,6 +89,61 @@ class MovePlayerFilterTests(unittest.TestCase):
             self.assertEqual((round(s.x), round(s.y), round(s.z)), (11, 22, 33))
         finally:
             s.close()
+
+
+class ProvisionalProtocolTests(unittest.TestCase):
+    """服务端在线但 MOTD 暂缺时，必须给会话一个可用的协议号，且不污染持久化配置。"""
+
+    @staticmethod
+    def _short_pong():
+        return {"protocol": 0, "version": "", "motd": "", "players": 0,
+                "detected_online": True}
+
+    def _cfg(self, folder):
+        cfg = ConfigManager(Path(folder), mock.Mock())
+        # 屏蔽 server.properties 读取，避免依赖真实文件
+        cfg._read_server_properties = mock.Mock()
+        return cfg
+
+    def test_provisional_fills_settings_without_persisting(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cfg = self._cfg(folder)
+            with mock.patch("endstone_bot.config.detect_server", return_value=self._short_pong()):
+                self.assertTrue(cfg.resolve())
+            # 本次会话必须拿到非零协议号，否则 _run() 用 protocol=0 登录必失败
+            self.assertEqual(cfg.settings.protocol, DEFAULT_PROTOCOL)
+            self.assertEqual(cfg.settings.version, DEFAULT_VERSION)
+            self.assertTrue(cfg.provisional)
+            # 但绝不能写进 config.json
+            saved = json.loads((Path(folder) / "config.json").read_text())
+            self.assertNotEqual(saved.get("protocol", 0), DEFAULT_PROTOCOL)
+
+    def test_provisional_does_not_short_circuit_next_resolve(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cfg = self._cfg(folder)
+            with mock.patch("endstone_bot.config.detect_server", return_value=self._short_pong()):
+                cfg.resolve()
+            # 下次 resolve 必须重新探测，不能因 settings 已有值而短路
+            real = {"protocol": 2225, "version": "1.26.66", "motd": "BDS", "players": 0}
+            with mock.patch("endstone_bot.config.detect_server", return_value=real) as probe:
+                cfg.resolve()
+                probe.assert_called_once()
+            self.assertEqual(cfg.settings.protocol, 2225)
+            self.assertEqual(cfg.settings.version, "1.26.66")
+            self.assertFalse(cfg.provisional)
+
+    def test_known_protocol_still_short_circuits(self):
+        """非 provisional 的已知协议号不应被影响，仍走短路以省去探测开销。"""
+        with tempfile.TemporaryDirectory() as folder:
+            cfg = self._cfg(folder)
+            cfg.settings.protocol = 2225
+            cfg.settings.version = "1.26.66"
+            cfg.settings.transport = "raknet"
+            cfg.detected_transport = "raknet"
+            cfg.provisional = False
+            with mock.patch("endstone_bot.config.detect_server") as probe:
+                self.assertTrue(cfg.resolve())
+                probe.assert_not_called()
 
 
 if __name__ == "__main__":
