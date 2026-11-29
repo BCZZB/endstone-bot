@@ -67,3 +67,6 @@ worlds/
 .trae*/
 *.tmp
 *.bak
+
+# 闭源协议核心（CI 从私有仓库注入，禁止入库明文）
+endstone_bot/protocol/
