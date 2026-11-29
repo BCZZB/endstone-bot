@@ -27,6 +27,9 @@ class FakeBotManager:
         # 超过 max_bots 而未加载的记录，原样保留并在每次保存时写回，
         # 否则下一次 save() 会把它们从 bots.json 中永久抹掉。
         self._overflow: list = []
+        # 上次落盘的坐标快照。fakeplayer 与 BotInstance.record 是同一个对象，
+        # 直接拿两者自比永远相等，坐标变化无法被检测。必须单独记住上次的值。
+        self._last_saved: dict[str, tuple[float, float, float]] = {}
 
     # ---------------------------------------------------------------- 持久化
     def save(self) -> None:
@@ -40,6 +43,9 @@ class FakeBotManager:
             tmp.replace(self._db_path)
         except OSError as exc:
             self._logger.warning(f"保存 {DB_FILE} 失败：{exc}")
+        else:
+            # 仅在写入成功后更新快照，避免落盘失败时误以为已同步
+            self._last_saved = {fp.id: (fp.x, fp.y, fp.z) for fp in self.bots.values()}
 
     def restore(self) -> None:
         if not self._db_path.exists():
@@ -78,6 +84,7 @@ class FakeBotManager:
                 continue
             self.bots[fp.id] = fp
             self.name_index[key] = fp.id
+            self._last_saved[fp.id] = (fp.x, fp.y, fp.z)
             restored += 1
         if restored:
             self._logger.info(f"已恢复 {restored} 个假人记录")
@@ -199,6 +206,8 @@ class FakeBotManager:
                 instance.start()
 
     def save_positions(self) -> None:
+        # fp 与 instance.record 是同一个对象，不能用两者互相比对来判断坐标是否变化。
+        # 改为与上次落盘的快照 _last_saved 比较；同时把实例的最新坐标写回 fp 记录。
         changed = False
         for fp in self.bots.values():
             instance = self.instances.get(fp.id)
@@ -206,8 +215,9 @@ class FakeBotManager:
                 continue
             snap = instance.snapshot()
             new = (round(snap["x"], 2), round(snap["y"], 2), round(snap["z"], 2))
-            if (round(fp.x, 2), round(fp.y, 2), round(fp.z, 2)) != new:
-                fp.x, fp.y, fp.z = new
+            # 先把实例的实时坐标同步到持久化记录，再决定是否落盘
+            fp.x, fp.y, fp.z = new
+            if self._last_saved.get(fp.id) != new:
                 changed = True
         if changed:
             self.save()

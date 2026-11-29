@@ -337,19 +337,27 @@ class ConfigManager:
 
         changed = False
         # Fallback for servers that are online but whose RakNet Pong omits MOTD.
+        # 关键：默认值只用于本次临时运行，绝不持久化。否则错误协议号会被写进配置，
+        # 下次启动时 `if not force and protocol and version: return` 会跳过探测，
+        # 导致协议号永久错误、登录探测一直失败。detect_server 已对短 Pong 做过
+        # 延时重试，到这里仍无协议号说明服务端确实暂未提供，留待下次重新探测。
+        provisional = False
         if info.get("detected_online") and not info.get("protocol"):
             info["protocol"] = DEFAULT_PROTOCOL
             info["version"] = info.get("version") or DEFAULT_VERSION
+            provisional = True
             self._logger.warning(
                 f"服务器 {self.settings.host}:{port} 在线但 Pong 未携带 MOTD，"
-                f"已使用兼容默认值 版本 {info['version']}（协议 {info['protocol']}）。"
+                f"已临时使用兼容默认值 版本 {info['version']}（协议 {info['protocol']}），"
+                "稍后会自动重新探测，不会写入配置。"
             )
-        if self.settings.protocol != info["protocol"]:
-            self.settings.protocol = info["protocol"]
-            changed = True
-        if self.settings.version != info["version"]:
-            self.settings.version = info["version"]
-            changed = True
+        if not provisional:
+            if self.settings.protocol != info["protocol"]:
+                self.settings.protocol = info["protocol"]
+                changed = True
+            if self.settings.version != info["version"]:
+                self.settings.version = info["version"]
+                changed = True
         if changed:
             self.save()
         self._logger.info(
