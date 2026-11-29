@@ -10,6 +10,7 @@ from typing import Any
 from endstone.command import Command, CommandSender
 from endstone.plugin import Plugin
 
+from endstone_bot import compat
 from endstone_bot.config import ConfigManager
 from endstone_bot.gui import BotGUI
 from endstone_bot.manager import FakeBotManager
@@ -41,14 +42,6 @@ class BotPlugin(Plugin):
 
     # ---------------------------------------------------------------- 生命周期
     def on_enable(self) -> None:
-        try:
-            from endstone_bot.protocol.session import BedrockSession  # noqa: F401
-        except ImportError:
-            self.logger.error(
-                "缺少闭源协议核心 endstone_bot.protocol，插件不会启用。"
-                "请从 Releases 下载完整 wheel，或参考 README 的“从源码构建”注入核心。"
-            )
-            return
         self.data_folder.mkdir(parents=True, exist_ok=True)
         self._config = ConfigManager(self.data_folder, self.logger)
         if not self._config.resolve():
@@ -66,6 +59,16 @@ class BotPlugin(Plugin):
         scheduler = self.server.scheduler
         scheduler.run_task(self, self._tick, delay=100, period=200)
         self._start_probe()
+        # 启动时做一次版本/环境自检：正常给一行摘要，发现问题明确告警
+        results = compat.check(
+            protocol=self._config.settings.protocol,
+            need_nethernet=self._config.transport() == "nethernet",
+        )
+        line = compat.summary_line(results)
+        if compat.worst_status(results) == "fail":
+            self.logger.warning(line)
+        else:
+            self.logger.info(line)
         self.logger.info(
             f"协议假人插件已启用（/bot 打开菜单，/bot status 查看自检；"
             f"配置：{self._config.path}，传输：{self._config.transport_label()}）"
@@ -96,11 +99,6 @@ class BotPlugin(Plugin):
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
         if command.name.lower() != "bot":
             return False
-        if not hasattr(self, "manager"):
-            sender.send_message(
-                PREFIX + "§c缺少闭源协议核心，插件未启用。请从 Releases 下载完整 wheel。"
-            )
-            return True
         if not args:
             if self._is_player(sender):
                 self._gui.open_main_menu(sender)
@@ -342,6 +340,20 @@ class BotPlugin(Plugin):
         lines += [f"  §7{line}" for line in self._config.self_check()]
         error = self._config.preflight_error()
         lines.append("  §c⚠ " + error if error else "  §a未发现配置问题")
+        # 版本与系统兼容性逐条自检
+        results = compat.check(
+            protocol=self._config.settings.protocol,
+            need_nethernet=self._config.transport() == "nethernet",
+        )
+        colors = {"ok": "§a", "warn": "§e", "fail": "§c"}
+        marks = {"ok": "✔", "warn": "!", "fail": "✘"}
+        lines.append("  §7版本与环境自检：")
+        for item in results:
+            st = item.get("status", "warn")
+            color = colors.get(st, "§7")
+            mark = marks.get(st, "?")
+            lines.append(f"    {color}{mark} {item['name']}§7 {item['detail']}")
+        lines.append("  §7" + compat.summary_line(results))
         sender.send_message("\n".join(lines))
 
     # ---------------------------------------------------------------- 验证检测
