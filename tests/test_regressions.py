@@ -146,5 +146,13 @@ class ProvisionalProtocolTests(unittest.TestCase):
                 probe.assert_not_called()
 
 
+class FallbackProtocolTests(unittest.TestCase):
+    """短 Pong 兜底默认值必须匹配当前主流 BDS 1.26.51 / 协议 2193。"""
+
+    def test_default_protocol_matches_1_26_51(self):
+        self.assertEqual(DEFAULT_PROTOCOL, 2193)
+        self.assertEqual(DEFAULT_VERSION, "1.26.51")
+
+
 if __name__ == "__main__":
     unittest.main()

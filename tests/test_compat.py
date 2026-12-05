@@ -74,6 +74,15 @@ class CheckStructureTests(unittest.TestCase):
         self.assertEqual(_item(results, "目标协议")["status"], "ok")
         self.assertIn("1.26.66", _item(results, "目标协议")["detail"])
 
+    def test_protocol_2193_label_is_1_26_51(self):
+        """1.26.51 / 2193 必须被识别，不能显示成未知版本。"""
+        self.assertEqual(compat._KNOWN_PROTOCOLS.get(2193), "1.26.51")
+        results = compat.check(protocol=2193)
+        item = _item(results, "目标协议")
+        self.assertEqual(item["status"], "ok")
+        self.assertIn("1.26.51", item["detail"])
+        self.assertNotIn("未知", item["detail"])
+
     def test_unknown_protocol_is_ok_too(self):
         results = compat.check(protocol=12345)
         self.assertEqual(_item(results, "目标协议")["status"], "ok")

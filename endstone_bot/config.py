@@ -21,8 +21,10 @@ SIGNALINGS = ("auto", "lan", "http")
 LISTEN_HOSTS = {"0.0.0.0", "::", "[::]", "*"}
 # Used when a live server responds to RakNet Ping but the Pong carries no MOTD
 # (BDS 1.26.x). Kept adjustable so newer/older protocol numbers can work.
-DEFAULT_PROTOCOL = 1001
-DEFAULT_VERSION = "1.26.32.2"
+# 4.3.1: 更新为当前主流 BDS 1.26.51 的协议号。旧值 1001/1.26.32.2 会让
+# 短 Pong 兜底用错协议登录，服务端返回 reason=70（协议不匹配）。
+DEFAULT_PROTOCOL = 2193
+DEFAULT_VERSION = "1.26.51"
 # BDS 的版本号可能是 3 段或 4 段（如 1.26.63.1）
 VERSION_PATTERN = re.compile(r"^\d+\.\d+(\.\d+){0,2}$")
 
