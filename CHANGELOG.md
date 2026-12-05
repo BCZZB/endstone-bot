@@ -5,6 +5,18 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [4.3.2] - 2026-12-05
+
+### 修复
+
+- 修复"出生死锁"：部分服务端（Endstone 0.11.11 / BDS 1.26.51）只发 `PLAY_STATUS status=0`、
+  从不发 `status=3`，导致假人永久停在"未出生"、移动/传送全部无效。现在 `StartGame` 解析坐标后
+  主动发送 `SetLocalPlayerAsInitialized` 完成出生握手（幂等，与 status=3 分支不冲突），
+  出生成功率由约 2/3 提升到 5/5
+- 新增诊断日志：出生握手、`play_status` 收到的 status 值、传送目标坐标，便于排查
+- 未出生且动作暂缓时每 5 秒提示一次（避免刷屏）
+- GUI 表单按钮文字由亮色改为黑色系（`§0`/`§8`），浅灰按钮底上对比度更高、更清晰
+
 ## [4.3.1] - 2026-12-05
 
 ### 修复

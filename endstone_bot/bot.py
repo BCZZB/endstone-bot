@@ -27,6 +27,7 @@ class BotInstance:
         self.spawned = False
         self.connected_at = 0.0
         self.last_error = ""
+        self._spawn_warn_at = 0.0  # 未出生时动作暂缓的日志节流
 
     # ---------------------------------------------------------------- 生命周期
     def start(self) -> None:
@@ -173,6 +174,13 @@ class BotInstance:
 
     def _apply_actions(self, session: BedrockSession) -> None:
         if not session.spawned:
+            # 未出生时动作会被暂缓；每 5 秒提示一次，避免刷屏。
+            now = time.time()
+            if self._actions and now - self._spawn_warn_at >= 5.0:
+                self._spawn_warn_at = now
+                self._logger.warning(
+                    f"[{self.record.name}] 假人尚未完成出生，{len(self._actions)} 个动作暂缓执行。"
+                )
             return
         while True:
             with self._lock:

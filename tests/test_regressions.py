@@ -154,5 +154,57 @@ class FallbackProtocolTests(unittest.TestCase):
         self.assertEqual(DEFAULT_VERSION, "1.26.51")
 
 
+class SpawnHandshakeTests(unittest.TestCase):
+    """StartGame 后必须主动完成出生，不依赖服务端发 status=3。"""
+
+    @staticmethod
+    def _start_game_body(runtime_id=7, x=1.0, y=2.0, z=3.0):
+        # entity_id(zigzag), runtime_id, gamemode 均为 varint；随后 12 字节坐标。
+        return (varint(1) + varint(runtime_id) + varint(1)
+                + struct.pack("<fff", x, y, z))
+
+    def _session(self):
+        # nethernet=True 使 rak=None，避免真实建连；send_packet 随后被 mock。
+        return BedrockSession("127.0.0.1", 19132, "Bot", 2193, "1.26.51",
+                              nethernet=True)
+
+    def test_start_game_marks_spawned_and_sends_handshake(self):
+        s = self._session()
+        try:
+            with mock.patch.object(s, "send_packet") as sp:
+                s._on_start_game(self._start_game_body())
+            self.assertTrue(s.spawned)
+            self.assertEqual(s.runtime_id, 7)
+            self.assertEqual((round(s.x), round(s.y), round(s.z)), (1, 2, 3))
+            # 必须发出 SetLocalPlayerAsInitialized(113)，body 为 runtime_id 的 varint
+            sp.assert_called_once()
+            self.assertEqual(sp.call_args[0][0], 113)
+            self.assertEqual(sp.call_args[0][1], varint(7))
+        finally:
+            s.close()
+
+    def test_spawn_is_idempotent(self):
+        """已出生时再收 StartGame 不应重复发握手包。"""
+        s = self._session()
+        try:
+            s.spawned = True
+            with mock.patch.object(s, "send_packet") as sp:
+                s._on_start_game(self._start_game_body())
+            sp.assert_not_called()
+        finally:
+            s.close()
+
+    def test_status3_after_start_game_does_not_duplicate(self):
+        """start_game 已出生，随后 status=3 不应再发一次握手。"""
+        s = self._session()
+        try:
+            with mock.patch.object(s, "send_packet") as sp:
+                s._on_start_game(self._start_game_body())
+                s._on_play_status(struct.pack(">i", 3))
+            self.assertEqual(sp.call_count, 1)
+        finally:
+            s.close()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -52,19 +52,20 @@ class BotGUI:
         form = ActionForm(
             title="§l§b假人管理",
             content=(
-                f"§7共 §a{len(bots)}§7/§f{config.settings.max_bots} §7个假人，"
-                f"§a{online} §7个在线\n"
-                f"§7服务器验证：{self._server_status()}\n"
-                f"§7传输方式：§f{config.transport_label()}\n"
-                "§7假人是真实协议客户端，会出现在玩家列表里。\n"
-                "§7请选择操作："
+                f"§f共 §a{len(bots)}§f/§f{config.settings.max_bots} §f个假人，"
+                f"§a{online} §f个在线\n"
+                f"§f服务器验证：{self._server_status()}\n"
+                f"§f传输方式：§f{config.transport_label()}\n"
+                "§f假人是真实协议客户端，会出现在玩家列表里。\n"
+                "§f请选择操作："
             ),
         )
-        form.add_button("§a创建假人\n§7在当前位置召唤", on_click=self.open_create_form)
-        form.add_button("§e假人列表\n§7管理已有假人", on_click=self.open_bot_list)
+        # 表单按钮底为浅灰：统一用黑色系文字保证对比度，不用亮色。
+        form.add_button("§0创建假人\n§8在当前位置召唤", on_click=self.open_create_form)
+        form.add_button("§0假人列表\n§8管理已有假人", on_click=self.open_bot_list)
         if self._plugin._is_admin(player):
-            form.add_button("§c删除全部\n§7清空所有假人", on_click=self.open_clear_all)
-        form.add_button("§7刷新", on_click=self.open_main_menu)
+            form.add_button("§0删除全部\n§8清空所有假人", on_click=self.open_clear_all)
+        form.add_button("§0刷新", on_click=self.open_main_menu)
         player.send_form(form)
 
     # ---------------------------------------------------------------- 创建
@@ -105,24 +106,25 @@ class BotGUI:
     def open_bot_list(self, player: Any) -> None:
         bots = self._visible_bots(player)
         if not bots:
-            form = ActionForm(title="§l§e假人列表", content="§7当前没有假人。")
-            form.add_button("§a创建假人", on_click=self.open_create_form)
-            form.add_button("§7返回", on_click=self.open_main_menu)
+            form = ActionForm(title="§l§f假人列表", content="§f当前没有假人。")
+            form.add_button("§0创建假人", on_click=self.open_create_form)
+            form.add_button("§0返回", on_click=self.open_main_menu)
             player.send_form(form)
             return
 
         form = ActionForm(
-            title="§l§e假人列表",
-            content=f"§7共 §a{len(bots)} §7个假人，点击管理：",
+            title="§l§f假人列表",
+            content=f"§f共 §a{len(bots)} §f个假人，点击管理：",
         )
         for fp in bots:
             snap = self._plugin.manager.status(fp)
-            state = "§a在线" if snap["online"] else "§c离线"
+            # 按钮是浅灰底：文字用黑色系，状态不用亮色。
+            btn_state = "在线" if snap["online"] else "离线"
             form.add_button(
-                f"§b{fp.name}\n§7{state} §7({snap['x']:.0f}, {snap['y']:.0f}, {snap['z']:.0f})",
+                f"§0{fp.name}\n§8{btn_state} §8({snap['x']:.0f}, {snap['y']:.0f}, {snap['z']:.0f})",
                 on_click=(lambda target=fp: lambda p: self.open_bot_manage(p, target))(),
             )
-        form.add_button("§7返回", on_click=self.open_main_menu)
+        form.add_button("§0返回", on_click=self.open_main_menu)
         player.send_form(form)
 
     # ---------------------------------------------------------------- 管理
@@ -134,18 +136,18 @@ class BotGUI:
         form = ActionForm(
             title=f"§l§b{fp.name}",
             content=(
-                f"§7状态：{state}\n"
-                f"§7坐标：§f({snap['x']:.1f}, {snap['y']:.1f}, {snap['z']:.1f})\n"
-                f"§7主人：§f{fp.owner_name or '控制台'}\n"
-                f"§7创建：§f{fp.created_at}"
+                f"§f状态：{state}\n"
+                f"§f坐标：§f({snap['x']:.1f}, {snap['y']:.1f}, {snap['z']:.1f})\n"
+                f"§f主人：§f{fp.owner_name or '控制台'}\n"
+                f"§f创建：§f{fp.created_at}"
                 + (f"\n§c错误：{snap['error']}" if snap["error"] else "")
             ),
         )
-        form.add_button("§a传送到我身边", on_click=lambda p: self._teleport_here(p, fp))
-        form.add_button("§e传送到坐标", on_click=lambda p: self.open_teleport_form(p, fp))
-        form.add_button("§b让假人发言", on_click=lambda p: self.open_say_form(p, fp))
-        form.add_button("§c删除假人", on_click=lambda p: self.open_delete_confirm(p, fp))
-        form.add_button("§7返回列表", on_click=self.open_bot_list)
+        form.add_button("§0传送到我身边", on_click=lambda p: self._teleport_here(p, fp))
+        form.add_button("§0传送到坐标", on_click=lambda p: self.open_teleport_form(p, fp))
+        form.add_button("§0让假人发言", on_click=lambda p: self.open_say_form(p, fp))
+        form.add_button("§0删除假人", on_click=lambda p: self.open_delete_confirm(p, fp))
+        form.add_button("§8返回列表", on_click=self.open_bot_list)
         player.send_form(form)
 
     def open_teleport_form(self, player: Any, fp: FakePlayer) -> None:
@@ -224,19 +226,19 @@ class BotGUI:
             return
         form = ActionForm(
             title="§l§c删除假人",
-            content=f"§7确定删除 §b{fp.name}§7 吗？此操作不可撤销。",
+            content=f"§f确定删除 §b{fp.name}§f 吗？此操作不可撤销。",
         )
-        form.add_button("§c确认删除", on_click=lambda p: self._delete(p, fp))
-        form.add_button("§7取消", on_click=lambda p: self.open_bot_manage(p, fp))
+        form.add_button("§0确认删除", on_click=lambda p: self._delete(p, fp))
+        form.add_button("§8取消", on_click=lambda p: self.open_bot_manage(p, fp))
         player.send_form(form)
 
     def open_clear_all(self, player: Any) -> None:
         form = ActionForm(
             title="§l§c删除全部",
-            content="§7确定删除所有假人吗？此操作不可撤销。",
+            content="§f确定删除所有假人吗？此操作不可撤销。",
         )
-        form.add_button("§c确认删除", on_click=self._clear_all)
-        form.add_button("§7取消", on_click=self.open_main_menu)
+        form.add_button("§0确认删除", on_click=self._clear_all)
+        form.add_button("§8取消", on_click=self.open_main_menu)
         player.send_form(form)
 
     # ---------------------------------------------------------------- 动作

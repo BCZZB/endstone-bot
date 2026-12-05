@@ -11,7 +11,7 @@ BDS 1.26.60+ 使用 NetherNet（WebRTC，经内置 Node 侧车桥接），
 
 from __future__ import annotations
 
-__version__ = "4.3.1"
+__version__ = "4.3.2"
 
 __all__ = ["BotPlugin"]
 
